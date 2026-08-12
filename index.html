@@ -1,0 +1,641 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PEDOSA | Pediatric OSA Screening</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Serif+Display:ital@0;1&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --sky:        #0284c7;
+      --sky-dark:   #0c4a6e;
+      --sky-pale:   #f0f9ff;
+      --sky-light:  #e0f2fe;
+      --purple:     #7c3aed;
+      --purple-pale:#f5f3ff;
+      --teal:       #0891b2;
+      --teal-pale:  #ecfeff;
+      --green:      #059669;
+      --green-pale: #ecfdf5;
+      --amber:      #d97706;
+      --amber-pale: #fffbeb;
+      --coral:      #dc2626;
+      --coral-pale: #fef2f2;
+      --bg:         #f8fafc;
+      --surface:    #ffffff;
+      --border:     #e2e8f0;
+      --text:       #0f172a;
+      --muted:      #64748b;
+      --font-body:  'DM Sans', system-ui, sans-serif;
+      --font-head:  'DM Serif Display', Georgia, serif;
+      --radius:     12px;
+      --shadow:     0 1px 3px rgba(0,0,0,.06), 0 4px 16px rgba(0,0,0,.05);
+      --trans:      200ms ease;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { font-size: 16px; }
+    body { font-family: var(--font-body); background: var(--bg); color: var(--text); min-height: 100vh; display: flex; flex-direction: column; }
+
+    /* ── Header ── */
+    .app-header {
+      background: linear-gradient(135deg, var(--sky-dark), var(--sky));
+      padding: 16px 20px 0;
+      flex-shrink: 0;
+      position: sticky; top: 0; z-index: 50;
+    }
+    .header-top {
+      max-width: 600px; margin: 0 auto;
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 14px;
+    }
+    .header-title-wrap { display: flex; flex-direction: column; gap: 2px; }
+    .header-eyebrow { font-size: 10px; letter-spacing: .08em; text-transform: uppercase; color: rgba(255,255,255,.55); }
+    .header-title { font-family: var(--font-head); font-size: 17px; color: #fff; font-weight: 400; line-height: 1.2; }
+    .header-title em { font-style: italic; color: #bae6fd; }
+    .step-counter { font-size: 12px; color: rgba(255,255,255,.65); font-weight: 500; white-space: nowrap; }
+    .step-counter strong { color: #fff; }
+
+    /* ── Step bar ── */
+    .step-bar { max-width: 600px; margin: 0 auto; display: flex; gap: 4px; }
+    .step-seg { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 5px; padding-bottom: 10px; }
+    .step-seg-bar { width: 100%; height: 3px; background: rgba(255,255,255,.2); border-radius: 2px; transition: background .3s ease; }
+    .step-seg-label { font-size: 9.5px; letter-spacing: .04em; text-transform: uppercase; color: rgba(255,255,255,.35); transition: color .3s ease; font-weight: 500; white-space: nowrap; }
+    .step-seg.done   .step-seg-bar  { background: #7dd3fc; }
+    .step-seg.active .step-seg-bar  { background: #fff; }
+    .step-seg.done   .step-seg-label { color: #7dd3fc; }
+    .step-seg.active .step-seg-label { color: #fff; }
+
+    /* ── Scrollable content ── */
+    .content-area { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 24px 16px 110px; }
+    .screen-wrap { max-width: 600px; margin: 0 auto; }
+
+    /* ── Screen transitions ── */
+    .screen { display: none; }
+    .screen.active { display: block; animation: slideIn .25s ease; }
+    .screen.back   { display: block; animation: slideInBack .25s ease; }
+    @keyframes slideIn     { from { opacity: 0; transform: translateX(24px); } to { opacity: 1; transform: none; } }
+    @keyframes slideInBack { from { opacity: 0; transform: translateX(-24px); } to { opacity: 1; transform: none; } }
+
+    /* ── Welcome hero ── */
+    .welcome-hero {
+      text-align: center; padding: 32px 24px 24px;
+      background: var(--surface); border-radius: var(--radius); box-shadow: var(--shadow); margin-bottom: 16px;
+    }
+    .welcome-icon { font-size: 52px; margin-bottom: 16px; line-height: 1; }
+    .welcome-hero h2 { font-family: var(--font-head); font-size: 24px; color: var(--sky-dark); margin-bottom: 10px; font-weight: 400; }
+    .welcome-hero p { font-size: 14px; color: var(--muted); line-height: 1.7; max-width: 420px; margin: 0 auto; }
+    .welcome-hero p strong { color: var(--text); }
+    .divider { height: 1px; background: var(--border); margin: 18px 0; }
+    .caregiver-note {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: var(--sky-pale); border: 1px solid var(--sky-light);
+      border-radius: 20px; padding: 5px 14px;
+      font-size: 12px; color: var(--sky-dark); font-weight: 500; margin-top: 4px;
+    }
+
+    /* ── Info card ── */
+    .info-card { background: var(--surface); border-radius: var(--radius); box-shadow: var(--shadow); padding: 22px 20px; margin-bottom: 16px; }
+    .info-card h3 { font-size: 14px; font-weight: 600; color: var(--sky-dark); margin-bottom: 16px; }
+    .info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    @media(max-width: 420px) { .info-grid { grid-template-columns: 1fr; } }
+    .info-grid.four { grid-template-columns: 1fr 1fr; }
+    .field { display: flex; flex-direction: column; gap: 6px; }
+    .field label { font-size: 11.5px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); }
+    .field label .unit { font-weight: 400; letter-spacing: 0; text-transform: none; color: #94a3b8; font-size: 10.5px; margin-left: 3px; }
+    .field input {
+      padding: 12px 14px; border: 1.5px solid var(--border); border-radius: 8px;
+      font-family: var(--font-body); font-size: 15px; color: var(--text);
+      background: var(--bg); transition: var(--trans);
+    }
+    .field input[type=number] { font-variant-numeric: tabular-nums; }
+    .field input:focus { outline: none; border-color: var(--sky); background: #fff; box-shadow: 0 0 0 3px rgba(2,132,199,.12); }
+    .field input.err { border-color: var(--coral); background: var(--coral-pale); }
+
+    /* ── Section card ── */
+    .section-card { background: var(--surface); border-radius: var(--radius); box-shadow: var(--shadow); overflow: hidden; }
+    .section-head {
+      display: flex; align-items: center; gap: 14px;
+      padding: 18px 20px 16px; border-bottom: 1px solid var(--border);
+    }
+    .section-badge {
+      width: 44px; height: 44px; border-radius: 50%; flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center;
+      font-family: var(--font-head); font-size: 22px; font-weight: 700;
+    }
+    .badge-night { background: var(--purple-pale); color: var(--purple); }
+    .badge-day   { background: var(--teal-pale);   color: var(--teal); }
+    .section-head-text h2 { font-size: 14.5px; font-weight: 600; color: var(--text); line-height: 1.45; }
+    .section-head-text p  { font-size: 12.5px; color: var(--muted); margin-top: 3px; }
+
+    /* ── Yes/No question ── */
+    .question-item {
+      padding: 18px 20px; border-bottom: 1px solid var(--border);
+      transition: background var(--trans);
+    }
+    .question-item:last-child { border-bottom: none; }
+    .question-item.answered  { background: #f0fdf4; }
+    .question-item.unanswered { background: #fff7ed; }
+    .q-header { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 14px; }
+    .q-num {
+      min-width: 26px; height: 26px; border-radius: 50%;
+      background: var(--sky-light); color: var(--sky-dark);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 12px; font-weight: 700; flex-shrink: 0; margin-top: 1px;
+    }
+    .q-text { font-size: 14.5px; color: var(--text); line-height: 1.5; font-weight: 400; }
+    .yn-buttons { display: flex; gap: 10px; }
+    .yn-buttons input[type=radio] { display: none; }
+    .yn-buttons label {
+      flex: 1; padding: 12px 16px; border: 1.5px solid var(--border); border-radius: 10px;
+      text-align: center; cursor: pointer; font-size: 15px; font-weight: 600;
+      color: var(--muted); transition: var(--trans); background: #fff;
+    }
+    .yn-buttons label:hover { border-color: var(--sky); color: var(--sky); background: var(--sky-pale); }
+    .yn-no  input:checked + label { background: var(--green-pale); border-color: var(--green); color: var(--green); }
+    .yn-yes input:checked + label { background: var(--sky-pale);   border-color: var(--sky);   color: var(--sky-dark); }
+
+    /* ── Error ── */
+    .err-msg {
+      background: var(--coral-pale); border: 1px solid #fecaca; border-radius: 8px;
+      padding: 11px 14px; font-size: 13px; color: var(--coral);
+      margin-top: 14px; display: none;
+    }
+    .err-msg.show { display: block; }
+
+    /* ── Results screen ── */
+    .results-card { background: var(--surface); border-radius: var(--radius); box-shadow: var(--shadow); overflow: hidden; margin-bottom: 16px; }
+    .results-head { padding: 20px 20px 18px; border-bottom: 1px solid var(--border); text-align: center; }
+    .results-head h2 { font-family: var(--font-head); font-size: 20px; color: var(--sky-dark); font-weight: 400; }
+    .results-head p { font-size: 13px; color: var(--muted); margin-top: 4px; }
+    .score-wrap { padding: 28px 20px 22px; display: flex; flex-direction: column; align-items: center; gap: 18px; }
+    .score-circle {
+      width: 110px; height: 110px; border-radius: 50%; border: 5px solid;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      font-family: var(--font-head); animation: pop .45s cubic-bezier(.34,1.56,.64,1);
+    }
+    @keyframes pop { from { transform: scale(0); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+    .score-circle .score-num { font-size: 36px; font-weight: 700; line-height: 1; }
+    .score-circle .score-denom { font-size: 13px; color: var(--muted); }
+    .risk-badge {
+      display: inline-flex; align-items: center; gap: 7px;
+      padding: 8px 20px; border-radius: 50px; font-size: 14px; font-weight: 600;
+    }
+    .risk-badge .dot { width: 10px; height: 10px; border-radius: 50%; }
+    .risk-low    { background: var(--green-pale); color: #065f46; }
+    .risk-low    .dot { background: var(--green); }
+    .risk-mod    { background: var(--amber-pale); color: #78350f; }
+    .risk-mod    .dot { background: var(--amber); }
+    .risk-high   { background: var(--coral-pale); color: #991b1b; }
+    .risk-high   .dot { background: var(--coral); }
+    .score-low  { border-color: var(--green); color: var(--green); }
+    .score-mod  { border-color: var(--amber); color: var(--amber); }
+    .score-high { border-color: var(--coral); color: var(--coral); }
+    .risk-message { font-size: 14px; color: var(--text); line-height: 1.65; text-align: center; max-width: 420px; }
+    .score-summary { width: 100%; border-top: 1px solid var(--border); padding-top: 18px; }
+    .score-summary-title { font-size: 11.5px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); margin-bottom: 10px; }
+    .score-summary-items { display: flex; flex-direction: column; gap: 6px; }
+    .score-summary-item { display: flex; justify-content: space-between; align-items: center; font-size: 13px; padding: 5px 0; border-bottom: 1px solid var(--border); }
+    .score-summary-item:last-child { border-bottom: none; }
+    .score-summary-item .q-label { color: var(--muted); }
+    .score-summary-item .q-ans { font-weight: 600; }
+    .q-ans.yes { color: var(--sky-dark); }
+    .q-ans.no  { color: var(--green); }
+    .disclaimer {
+      background: #f8fafc; border: 1px solid var(--border); border-radius: 8px;
+      padding: 12px 16px; font-size: 12px; color: var(--muted); line-height: 1.6;
+      display: flex; gap: 8px; align-items: flex-start;
+    }
+    .disclaimer span { flex-shrink: 0; }
+
+    /* ── Nav bar ── */
+    .nav-bar {
+      position: fixed; bottom: 0; left: 0; right: 0;
+      background: rgba(255,255,255,.96); backdrop-filter: blur(10px);
+      border-top: 1px solid var(--border); padding: 12px 20px;
+      display: flex; align-items: center; justify-content: space-between; gap: 12px; z-index: 100;
+    }
+    .nav-hint { font-size: 12px; color: var(--muted); }
+    .nav-btns { display: flex; gap: 10px; }
+    .btn {
+      display: inline-flex; align-items: center; gap: 7px;
+      padding: 11px 22px; border-radius: 50px;
+      font-family: var(--font-body); font-size: 14px; font-weight: 600;
+      cursor: pointer; transition: var(--trans); border: none;
+    }
+    .btn-back   { background: var(--bg); color: var(--muted); border: 1.5px solid var(--border); }
+    .btn-back:hover { background: #e2e8f0; color: var(--text); }
+    .btn-next   { background: var(--sky); color: #fff; box-shadow: 0 3px 12px rgba(2,132,199,.3); }
+    .btn-next:hover { background: var(--sky-dark); }
+    .btn-submit { background: var(--green); color: #fff; box-shadow: 0 3px 12px rgba(5,150,105,.3); }
+    .btn-submit:hover { background: #047857; }
+    .btn:disabled { opacity: .5; cursor: not-allowed; }
+    .btn svg { width: 16px; height: 16px; flex-shrink: 0; }
+    .spinner { width: 16px; height: 16px; border: 2px solid rgba(255,255,255,.4); border-top-color: #fff; border-radius: 50%; animation: spin .7s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ── Thank you ── */
+    #thankyou { display: none; }
+    #thankyou.show { display: block; }
+    .ty-wrap {
+      max-width: 600px; margin: 0 auto; padding: 48px 20px 80px;
+      display: flex; flex-direction: column; align-items: center; text-align: center;
+    }
+    .ty-icon {
+      width: 84px; height: 84px; background: var(--green-pale); border-radius: 50%;
+      display: flex; align-items: center; justify-content: center; font-size: 38px;
+      margin-bottom: 24px; animation: pop .45s cubic-bezier(.34,1.56,.64,1);
+    }
+    .ty-wrap h2 { font-family: var(--font-head); font-size: 26px; color: var(--sky-dark); margin-bottom: 12px; font-weight: 400; }
+    .ty-wrap p { font-size: 15px; color: var(--muted); line-height: 1.7; max-width: 380px; }
+    .ty-wrap .ty-name { font-weight: 600; color: var(--text); }
+    .ty-credit { margin-top: 32px; font-size: 11.5px; color: #94a3b8; }
+  </style>
+</head>
+<body>
+
+<!-- Header -->
+<header class="app-header" id="appHeader">
+  <div class="header-top">
+    <div class="header-title-wrap">
+      <div class="header-eyebrow">Pediatric OSA Screening Tool</div>
+      <div class="header-title">PEDOSA <em>Screener</em></div>
+    </div>
+    <div class="step-counter" id="stepCounter"><strong>1</strong> of 4</div>
+  </div>
+  <div class="step-bar" id="stepBar">
+    <div class="step-seg active" data-step="0"><div class="step-seg-bar"></div><div class="step-seg-label">Child Info</div></div>
+    <div class="step-seg"        data-step="1"><div class="step-seg-bar"></div><div class="step-seg-label">Sleep</div></div>
+    <div class="step-seg"        data-step="2"><div class="step-seg-bar"></div><div class="step-seg-label">Daytime</div></div>
+    <div class="step-seg"        data-step="3"><div class="step-seg-bar"></div><div class="step-seg-label">Submit</div></div>
+  </div>
+</header>
+
+<!-- Content -->
+<div class="content-area" id="contentArea">
+  <div class="screen-wrap">
+
+    <!-- ══ Screen 0: Child Info ════════════════════════════════ -->
+    <div class="screen active" id="screen-0">
+      <div class="welcome-hero">
+        <div class="welcome-icon">🧒</div>
+        <h2>Pediatric OSA Screening</h2>
+        <p>This questionnaire helps identify children who may be at risk for <strong>obstructive sleep apnea.</strong> It takes about <strong>2 minutes</strong> to complete.</p>
+        <div class="divider"></div>
+        <div class="caregiver-note">👨‍👩‍👧 To be completed by a parent or caregiver</div>
+      </div>
+      <div class="info-card">
+        <h3>Child's information</h3>
+        <div class="info-grid four">
+          <div class="field" style="grid-column: span 2">
+            <label for="child_name">Child's Name</label>
+            <input type="text" id="child_name" placeholder="e.g. Alex Smith" autocomplete="off" />
+          </div>
+          <div class="field">
+            <label for="child_age">Age <span class="unit">(years)</span></label>
+            <input type="number" id="child_age" placeholder="e.g. 7" min="2" max="18" step="1" />
+          </div>
+          <div class="field">
+            <label for="child_height">Height <span class="unit">(cm)</span></label>
+            <input type="number" id="child_height" placeholder="e.g. 120" min="50" max="220" step="0.1" />
+          </div>
+          <div class="field">
+            <label for="child_weight">Weight <span class="unit">(kg)</span></label>
+            <input type="number" id="child_weight" placeholder="e.g. 25" min="5" max="150" step="0.1" />
+          </div>
+        </div>
+      </div>
+      <div class="err-msg" id="err-0">⚠️ Please fill in the child's name and age to continue.</div>
+    </div>
+
+    <!-- ══ Screen 1: Sleep Symptoms (Q1–Q4) ═══════════════════ -->
+    <div class="screen" id="screen-1">
+      <div class="section-card">
+        <div class="section-head">
+          <div class="section-badge badge-night">🌙</div>
+          <div class="section-head-text">
+            <h2>About your child's sleep</h2>
+            <p>Please answer based on what you have observed during your child's sleep.</p>
+          </div>
+        </div>
+        <div id="q-night"></div>
+      </div>
+      <div class="err-msg" id="err-1">⚠️ Please answer all questions in this section before continuing.</div>
+    </div>
+
+    <!-- ══ Screen 2: Daytime Symptoms (Q5–Q7) ════════════════ -->
+    <div class="screen" id="screen-2">
+      <div class="section-card">
+        <div class="section-head">
+          <div class="section-badge badge-day">☀️</div>
+          <div class="section-head-text">
+            <h2>About your child's daytime behaviour</h2>
+            <p>Please answer based on what you have noticed during the day.</p>
+          </div>
+        </div>
+        <div id="q-day"></div>
+      </div>
+      <div class="err-msg" id="err-2">⚠️ Please answer all questions in this section before continuing.</div>
+    </div>
+
+    <!-- ══ Screen 3: Submit ════════════════════════════════════ -->
+    <div class="screen" id="screen-3">
+      <div class="section-card" style="text-align:center;padding:36px 24px 32px">
+        <div style="font-size:48px;margin-bottom:16px">📋</div>
+        <h2 style="font-family:var(--font-head);font-size:22px;color:var(--sky-dark);font-weight:400;margin-bottom:10px">All questions answered</h2>
+        <p style="font-size:14px;color:var(--muted);line-height:1.7;max-width:360px;margin:0 auto 20px">
+          Press <strong>Submit</strong> to send your responses. Your child's risk score will be calculated and displayed after submission.
+        </p>
+        <div style="font-size:13px;color:var(--muted);background:var(--sky-pale);border-radius:8px;padding:10px 16px;display:inline-block">
+          Child: <strong id="confirm-child-name" style="color:var(--sky-dark)">—</strong>
+        </div>
+      </div>
+      <div class="disclaimer" style="margin-top:14px">
+        <span>⚕️</span>
+        <span>This is a <strong>screening tool only</strong> and is not a substitute for professional medical diagnosis or advice. Please share these results with your child's healthcare provider.</span>
+      </div>
+      <div class="err-msg" id="err-3" style="margin-top:12px"></div>
+    </div>
+
+  </div>
+</div>
+
+<!-- Thank you + Results -->
+<div id="thankyou">
+  <div class="ty-wrap">
+    <div class="ty-icon">✓</div>
+    <h2>Responses submitted</h2>
+    <p><span class="ty-name" id="tyName"></span>Your screening result is shown below. Please share this with your child's healthcare provider.</p>
+
+    <!-- Results (shown after submission) -->
+    <div class="results-card" style="width:100%;max-width:520px;margin:24px auto 0;text-align:left">
+      <div class="results-head">
+        <h2>Screening Result</h2>
+        <p id="result-child-name"></p>
+      </div>
+      <div class="score-wrap">
+        <div class="score-circle" id="scoreCircle">
+          <div class="score-num" id="scoreNum">—</div>
+          <div class="score-denom">out of 9</div>
+        </div>
+        <div class="risk-badge" id="riskBadge"><div class="dot"></div><span id="riskLabel">—</span></div>
+        <div class="risk-message" id="riskMessage"></div>
+        <div class="score-summary">
+          <div class="score-summary-title">Your responses</div>
+          <div class="score-summary-items" id="scoreSummaryItems"></div>
+        </div>
+      </div>
+    </div>
+
+    <p class="ty-credit" style="margin-top:24px">PEDOSA-7 · Institute of Sleep Science, Kolkata · © 2025<br>Screening tool only — not a substitute for professional medical advice.</p>
+  </div>
+</div>
+
+<!-- Nav bar -->
+<nav class="nav-bar" id="navBar">
+  <div class="nav-hint" id="navHint"></div>
+  <div class="nav-btns">
+    <button class="btn btn-back" id="btnBack" onclick="prevScreen()" style="display:none">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M15 18l-6-6 6-6"/></svg>Back
+    </button>
+    <button class="btn btn-next" id="btnNext" onclick="nextScreen()">
+      Next<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M9 18l6-6-6-6"/></svg>
+    </button>
+    <button class="btn btn-submit" id="btnSubmit" style="display:none" onclick="submitForm()">
+      <span id="submitLabel">Submit Results</span>
+      <div class="spinner" id="submitSpinner" style="display:none"></div>
+    </button>
+  </div>
+</nav>
+
+<script src="config.js"></script>
+<script>
+/* ── Question data ─────────────────────────────────────────── */
+const NIGHT_QS = [
+  { id:'q1', text:'Does your child snore loudly (louder than talking, ≥3 nights per week)?', weight:2 },
+  { id:'q2', text:'Have you observed pauses in your child\'s breathing during sleep?', weight:2 },
+  { id:'q3', text:'Does your child have difficulty falling asleep at bedtime (takes more than 30 minutes)?', weight:1 },
+  { id:'q4', text:'Does your child appear restless during sleep?', weight:1 },
+];
+const DAY_QS = [
+  { id:'q5', text:'Is your child difficult to wake up in the morning?', weight:1 },
+  { id:'q6', text:'Does your child appear tired or fall asleep during daytime activities?', weight:1 },
+  { id:'q7', text:'Does your child have difficulty concentrating or show behavioral problems at school?', weight:1 },
+];
+const ALL_QS = [...NIGHT_QS, ...DAY_QS];
+
+/* ── Build questions ───────────────────────────────────────── */
+function buildQuestion(q, num, screen) {
+  const weightBadge = q.weight > 1
+    ? `<span style="margin-left:8px;font-size:10px;font-weight:700;background:#dbeafe;color:#1e40af;padding:2px 7px;border-radius:10px;vertical-align:middle;letter-spacing:.02em">${q.weight} pts</span>`
+    : '';
+  return `<div class="question-item" id="item-${q.id}">
+    <div class="q-header">
+      <div class="q-num">${num}</div>
+      <div class="q-text">${q.text}${weightBadge}</div>
+    </div>
+    <div class="yn-buttons">
+      <div class="yn-no">
+        <input type="radio" name="${q.id}" id="${q.id}_no"  value="No"  onchange="onAnswer('${q.id}',${screen})">
+        <label for="${q.id}_no">No</label>
+      </div>
+      <div class="yn-yes">
+        <input type="radio" name="${q.id}" id="${q.id}_yes" value="Yes" onchange="onAnswer('${q.id}',${screen})">
+        <label for="${q.id}_yes">Yes</label>
+      </div>
+    </div>
+  </div>`;
+}
+
+document.getElementById('q-night').innerHTML = NIGHT_QS.map((q,i) => buildQuestion(q, i+1, 1)).join('');
+document.getElementById('q-day').innerHTML   = DAY_QS.map((q,i) => buildQuestion(q, NIGHT_QS.length+i+1, 2)).join('');
+
+/* ── State ─────────────────────────────────────────────────── */
+let currentScreen = 0;
+const TOTAL_SCREENS = 4;
+const HINTS = ['', '4 questions about sleep', '3 questions about daytime', 'Review and submit'];
+
+/* ── Step bar ──────────────────────────────────────────────── */
+function updateStepBar() {
+  document.querySelectorAll('.step-seg').forEach((el, i) => {
+    el.classList.remove('active','done');
+    if (i === currentScreen)    el.classList.add('active');
+    else if (i < currentScreen) el.classList.add('done');
+  });
+  document.getElementById('stepCounter').innerHTML = `<strong>${currentScreen+1}</strong> of ${TOTAL_SCREENS}`;
+  document.getElementById('navHint').textContent = HINTS[currentScreen];
+  document.getElementById('btnBack').style.display   = currentScreen === 0 ? 'none' : '';
+  document.getElementById('btnNext').style.display   = currentScreen === TOTAL_SCREENS - 1 ? 'none' : '';
+  document.getElementById('btnSubmit').style.display = currentScreen === TOTAL_SCREENS - 1 ? '' : 'none';
+}
+
+/* ── Answer feedback ───────────────────────────────────────── */
+function onAnswer(id, screen) {
+  const el = document.getElementById(`item-${id}`);
+  if (el) { el.classList.remove('unanswered'); el.classList.add('answered'); }
+  document.getElementById(`err-${screen}`)?.classList.remove('show');
+}
+
+/* ── Scoring (weighted per published PEDOSA-7 methodology) ── */
+// Q1 (snoring) = 2 pts · Q2 (breathing pauses) = 2 pts · Q3–Q7 = 1 pt each · Max = 9
+function calcScore() {
+  return ALL_QS.reduce((sum, q) => {
+    const answered = document.querySelector(`input[name="${q.id}"]:checked`)?.value === 'Yes';
+    return sum + (answered ? q.weight : 0);
+  }, 0);
+}
+
+function getRisk(score) {
+  if (score < 3)  return { level:'Low Risk',      cls:'risk-low',  scoreCls:'score-low',
+    msg:'Your responses suggest a <strong>low likelihood</strong> of pediatric OSA at this time. Continue to monitor your child\'s sleep and raise any concerns at your next routine check-up.' };
+  if (score <= 4) return { level:'Elevated Risk',  cls:'risk-mod',  scoreCls:'score-mod',
+    msg:'Your responses suggest an <strong>elevated likelihood</strong> of pediatric OSA. A referral for a <strong>sleep study</strong> is recommended. Please discuss these results with your child\'s paediatrician.' };
+  return           { level:'High Risk',           cls:'risk-high', scoreCls:'score-high',
+    msg:'Your responses suggest a <strong>high likelihood of moderate-to-severe OSA.</strong> <strong>Prompt evaluation</strong> by a sleep specialist or paediatrician is strongly recommended.' };
+}
+
+/* ── Build results screen ──────────────────────────────────── */
+function buildResults() {
+  const score = calcScore();
+  const risk  = getRisk(score);
+  const name  = document.getElementById('child_name').value.trim();
+
+  document.getElementById('result-child-name').textContent = name ? `Child: ${name}` : '';
+
+  // Score circle
+  const circle = document.getElementById('scoreCircle');
+  circle.className = `score-circle ${risk.scoreCls}`;
+  document.getElementById('scoreNum').textContent = score;
+
+  // Risk badge
+  const badge = document.getElementById('riskBadge');
+  badge.className = `risk-badge ${risk.cls}`;
+  document.getElementById('riskLabel').textContent = risk.level;
+
+  // Message
+  document.getElementById('riskMessage').innerHTML = risk.msg;
+
+  // Summary list
+  const summaryEl = document.getElementById('scoreSummaryItems');
+  const shortLabels = [
+    'Snores loudly','Breathing pauses during sleep',
+    'Difficulty falling asleep','Restless during sleep',
+    'Difficult to wake up','Tired/sleepy during day',
+    'Concentration/behaviour problems'
+  ];
+  summaryEl.innerHTML = ALL_QS.map((q, i) => {
+    const val = document.querySelector(`input[name="${q.id}"]:checked`)?.value ?? '—';
+    const pts = (val === 'Yes') ? `+${q.weight}` : '0';
+    const ptsColor = (val === 'Yes') ? 'color:var(--sky-dark);font-weight:700' : 'color:#94a3b8';
+    return `<div class="score-summary-item">
+      <span class="q-label">${i+1}. ${shortLabels[i]}</span>
+      <span style="display:flex;align-items:center;gap:10px">
+        <span class="q-ans ${val==='Yes'?'yes':val==='No'?'no':''}">${val}</span>
+        <span style="font-family:var(--font-body);font-size:12px;min-width:24px;text-align:right;${ptsColor}">${pts}</span>
+      </span>
+    </div>`;
+  }).join('');
+}
+
+/* ── Validation ────────────────────────────────────────────── */
+function validate(screenIdx) {
+  if (screenIdx === 0) {
+    const name = document.getElementById('child_name');
+    const age  = document.getElementById('child_age');
+    let ok = true;
+    if (!name.value.trim()) { name.classList.add('err'); ok = false; } else name.classList.remove('err');
+    if (!age.value || isNaN(age.value)) { age.classList.add('err'); ok = false; } else age.classList.remove('err');
+    if (!ok) document.getElementById('err-0').classList.add('show');
+    return ok;
+  }
+  if (screenIdx === 1) {
+    const missing = NIGHT_QS.filter(q => !document.querySelector(`input[name="${q.id}"]:checked`));
+    missing.forEach(q => document.getElementById(`item-${q.id}`)?.classList.add('unanswered'));
+    if (missing.length) { document.getElementById('err-1').classList.add('show'); return false; }
+    return true;
+  }
+  if (screenIdx === 2) {
+    const missing = DAY_QS.filter(q => !document.querySelector(`input[name="${q.id}"]:checked`));
+    missing.forEach(q => document.getElementById(`item-${q.id}`)?.classList.add('unanswered'));
+    if (missing.length) { document.getElementById('err-2').classList.add('show'); return false; }
+    return true;
+  }
+  return true;
+}
+
+/* ── Navigation ────────────────────────────────────────────── */
+function showScreen(idx, direction) {
+  document.getElementById(`screen-${currentScreen}`).className = 'screen';
+  currentScreen = idx;
+  const next = document.getElementById(`screen-${currentScreen}`);
+  next.className = `screen ${direction === 'back' ? 'back' : 'active'}`;
+  // Populate confirm screen child name
+  if (currentScreen === 3) {
+    const name = document.getElementById('child_name').value.trim();
+    document.getElementById('confirm-child-name').textContent = name || '—';
+  }
+  updateStepBar();
+  document.getElementById('contentArea').scrollTop = 0;
+}
+
+function nextScreen() {
+  if (!validate(currentScreen)) return;
+  if (currentScreen < TOTAL_SCREENS - 1) showScreen(currentScreen + 1, 'forward');
+}
+function prevScreen() {
+  if (currentScreen > 0) showScreen(currentScreen - 1, 'back');
+}
+
+/* ── Data collection ───────────────────────────────────────── */
+function collectData() {
+  const score = calcScore();
+  const data  = {
+    timestamp:    new Date().toISOString(),
+    child_name:   document.getElementById('child_name').value.trim(),
+    child_age:    document.getElementById('child_age').value,
+    child_height: document.getElementById('child_height').value,
+    child_weight: document.getElementById('child_weight').value,
+  };
+  ALL_QS.forEach(q => { data[q.id] = document.querySelector(`input[name="${q.id}"]:checked`)?.value ?? ''; });
+  data.total_score = score;
+  data.max_score   = 9;
+  data.risk_level  = getRisk(score).level;
+  return data;
+}
+
+/* ── Submit ────────────────────────────────────────────────── */
+async function submitForm() {
+  if (!SCRIPT_URL || SCRIPT_URL === 'PASTE_YOUR_APPS_SCRIPT_URL_HERE') {
+    alert('⚠️ Apps Script URL not configured. Open config.js.'); return;
+  }
+  document.getElementById('submitLabel').style.display = 'none';
+  document.getElementById('submitSpinner').style.display = '';
+  document.getElementById('btnSubmit').disabled = true;
+
+  try {
+    await fetch(SCRIPT_URL, {
+      method:'POST', mode:'no-cors',
+      headers:{'Content-Type':'text/plain'},
+      body: JSON.stringify(collectData())
+    });
+    const name = document.getElementById('child_name').value.trim();
+    document.getElementById('tyName').textContent = name ? `Results for ${name}. ` : '';
+    buildResults();
+    document.getElementById('contentArea').style.display = 'none';
+    document.getElementById('navBar').style.display = 'none';
+    document.getElementById('appHeader').style.display = 'none';
+    document.getElementById('thankyou').classList.add('show');
+  } catch (err) {
+    document.getElementById('submitLabel').style.display = '';
+    document.getElementById('submitSpinner').style.display = 'none';
+    document.getElementById('btnSubmit').disabled = false;
+    alert('⚠️ Submission failed. Please check your connection and try again.');
+  }
+}
+
+/* ── Init ──────────────────────────────────────────────────── */
+updateStepBar();
+</script>
+</body>
+</html>
